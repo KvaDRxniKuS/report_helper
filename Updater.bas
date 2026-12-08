@@ -1,6 +1,6 @@
 Attribute VB_Name = "Updater"
 Option Explicit
-Private Const VERSION As String = "1.1"
+Private Const VERSION As String = "1.2"
 
 Public Function InstalledUpdaterVersion() As String
     InstalledUpdaterVersion = VERSION
@@ -11,6 +11,7 @@ Public Sub DoUpdate()
     Dim tag As String, project As Object, component As Object, oldModule As Object
     Dim staged As Object, backup As String, path As String, oldName As String
     Dim source As String, count As Long, startLine As Long, savedError As String
+    Dim scheduled As String, section As String
     On Error GoTo Failed
     tag = FetchLatestTag()
     If tag = "" Or StrComp(Mid$(tag, 2), VERSION, vbTextCompare) <> 0 Then _
@@ -44,9 +45,23 @@ Public Sub DoUpdate()
     project.VBComponents.Remove oldModule
     Set oldModule = Nothing
     staged.Name = oldName
-    SaveSetting "UniversalReport", UpdateSettingsSection(), "Pending", VERSION
-    MsgBox "Обновление до " & tag & " установлено. Сохраните книгу с макросами, перезапустите Excel и снова запустите отчёт." & vbCrLf & _
-           "Резервная копия прежнего модуля: " & backup, vbInformation, "UniversalReport"
+    section = UpdateSettingsSection()
+    SaveSetting "UniversalReport", section, "Pending", VERSION
+    ' A previous version may not have recorded the source workbook and sheet.
+    If GetSetting("UniversalReport", section, "ContextFor", "") <> VERSION Or _
+       GetSetting("UniversalReport", section, "ReportWorkbook", "") = "" Or _
+       GetSetting("UniversalReport", section, "ReportSheet", "") = "" Then
+        MsgBox "Обновление до " & tag & " установлено. Сохраните книгу с макросами и запустите отчёт вручную: исходный лист не был записан предыдущей версией.", vbInformation, "UniversalReport"
+        Exit Sub
+    End If
+    ' The new report module must only run after this updater has returned.
+    On Error GoTo ScheduleFailed
+    scheduled = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & oldName & ".ResumeUpdatedReport"
+    Application.OnTime Now + TimeSerial(0, 0, 2), scheduled
+    Exit Sub
+ScheduleFailed:
+    MsgBox "Обновление установлено, но автоматический запуск не удалось назначить: " & Err.Description & vbCrLf & _
+           "Сохраните книгу с макросами и запустите отчёт вручную.", vbExclamation, "UniversalReport"
     Exit Sub
 Failed:
     savedError = Err.Description

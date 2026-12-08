@@ -1,6 +1,6 @@
 Attribute VB_Name = "ReportModule"
 Option Explicit
-Private Const VERSION As String = "1.1"
+Private Const VERSION As String = "1.2"
 Public Const TL_FILTER_LIST As String = ""
 
 Private Function GetTLFilterList() As String
@@ -787,7 +787,7 @@ Private Function CheckAndUpdate() As Boolean
     If tag = "" Then Exit Function
     If Not IsNewerRelease(tag, VERSION) Then Exit Function
     If MsgBox("Доступен релиз " & tag & ". Обновить макрос?" & vbCrLf & _
-              "После обновления сохраните книгу с макросами и запустите отчёт снова.", _
+              "После обновления отчёт запустится автоматически. Сохраните книгу с макросами, чтобы изменения сохранились.", _
               vbYesNo + vbQuestion, "UniversalReport") <> vbYes Then Exit Function
     Set project = ThisWorkbook.VBProject
     ' Access fails here if Trust Center does not permit access to the VBA project.
@@ -799,6 +799,14 @@ Private Function CheckAndUpdate() As Boolean
     If Not oldModule Is Nothing Then previousUpdater = UpdateModuleVersion(oldModule)
     section = UpdateSettingsSection()
     SaveSetting "UniversalReport", section, "Pending", ""
+    SaveSetting "UniversalReport", section, "ReportWorkbook", ""
+    SaveSetting "UniversalReport", section, "ReportSheet", ""
+    SaveSetting "UniversalReport", section, "ContextFor", ""
+    If TypeName(ActiveSheet) = "Worksheet" Then
+        SaveSetting "UniversalReport", section, "ReportWorkbook", ActiveWorkbook.FullName
+        SaveSetting "UniversalReport", section, "ReportSheet", ActiveSheet.Name
+        SaveSetting "UniversalReport", section, "ContextFor", Mid$(tag, 2)
+    End If
     SaveSetting "UniversalReport", section, "PreviousReport", VERSION
     SaveSetting "UniversalReport", section, "PreviousUpdater", previousUpdater
     path = Environ$("TEMP") & "\UniversalReport_Updater_download.bas"
@@ -937,8 +945,37 @@ Private Sub ShowUpdateNotice()
     End If
     MsgBox "Успешно обновлено!" & vbCrLf & _
            "Макрос: " & previousReport & " -> " & VERSION & " — " & reportStatus & vbCrLf & _
-           "Updater: " & previousUpdater & " -> " & updaterVersion & " — " & updaterStatus, _
+           "Updater: " & previousUpdater & " -> " & updaterVersion & " — " & updaterStatus & vbCrLf & _
+           "Сохраните книгу с макросами, чтобы сохранить обновление.", _
            vbInformation, "UniversalReport"
     SaveSetting "UniversalReport", section, "Pending", ""
 Done:
+End Sub
+
+' Called after Updater returns. Never process a different active workbook by accident.
+Public Sub ResumeUpdatedReport()
+    Dim section As String, targetPath As String, sheetName As String
+    Dim wb As Workbook, targetBook As Workbook, targetSheet As Worksheet
+    On Error GoTo Failed
+    section = UpdateSettingsSection()
+    targetPath = GetSetting("UniversalReport", section, "ReportWorkbook", "")
+    sheetName = GetSetting("UniversalReport", section, "ReportSheet", "")
+    SaveSetting "UniversalReport", section, "ReportWorkbook", ""
+    SaveSetting "UniversalReport", section, "ReportSheet", ""
+    SaveSetting "UniversalReport", section, "ContextFor", ""
+    If targetPath = "" Or sheetName = "" Then GoTo Failed
+    For Each wb In Application.Workbooks
+        If StrComp(wb.FullName, targetPath, vbTextCompare) = 0 Then
+            Set targetBook = wb
+            Exit For
+        End If
+    Next wb
+    If targetBook Is Nothing Then GoTo Failed
+    Set targetSheet = targetBook.Worksheets(sheetName)
+    targetBook.Activate
+    targetSheet.Activate
+    UniversalReport
+    Exit Sub
+Failed:
+    MsgBox "Не удалось автоматически продолжить отчёт: исходная книга или лист недоступны. Откройте нужную таблицу и запустите UniversalReport вручную.", vbExclamation, "UniversalReport"
 End Sub

@@ -29,6 +29,16 @@ class UpdateContract(unittest.TestCase):
         self.assertIn('"Pending", ""', report)
         self.assertIn('StrComp(updaterVersion, target', report)
 
+    def test_automatic_resume_contract(self):
+        report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
+        updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")
+        self.assertIn('Public Sub ResumeUpdatedReport()', report)
+        self.assertIn('targetBook.Worksheets(sheetName)', report)
+        self.assertIn('"ContextFor", Mid$(tag, 2)', report)
+        self.assertIn('"ContextFor", "") <> VERSION', updater)
+        self.assertIn('.ResumeUpdatedReport', updater)
+        self.assertIn('Application.OnTime', updater)
+
     def test_entry_points_and_deferred_update(self):
         report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
         updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")
