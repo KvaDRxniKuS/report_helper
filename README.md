@@ -17,15 +17,21 @@
 
 [Страница последнего релиза и загрузки](https://github.com/KvaDRxniKuS/report_helper/releases/latest)
 
-https://github.com/user-attachments/assets/b4b6f345-4eb0-4ab3-b290-8bf135ba6971
+https://github.com/user-attachments/assets/2dc964fc-64bc-4d9d-93a5-c88b66dcbbc0
 
 ---
 
-# Шаг 0 — Включить Разработчика
+# Шаг 0 — Включить Разработчика 
 
 Файл → Параметры → Настройка ленты → Разработчик
 
 https://github.com/user-attachments/assets/a0ed15f4-6957-4500-b9a0-caa73ca0ab11
+
+# Шаг 0.1 — С версии 1.1 включить доступ к объектной модели проектов VBA
+
+Файл → Параметры → Центр управления безопасностью → Параметры центра управления безопасностью → Параметры макросов → Доверять доступ к объектной модели проектов VBA
+
+https://github.com/user-attachments/assets/8ae4c3c8-4b32-4630-8e91-d3601521b711
 
 # Шаг 1 — Установка (3 варианта)
 
