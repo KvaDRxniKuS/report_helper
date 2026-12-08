@@ -32,7 +32,8 @@ class UpdateContract(unittest.TestCase):
     def test_automatic_resume_contract(self):
         report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
         updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")
-        self.assertIn('Public Sub ResumeUpdatedReport()', report)
+        self.assertIn('Public Sub ResumeUpdatedReport(Optional ByVal unused As Variant)', report)
+        self.assertIn('Option Private Module', updater)
         self.assertIn('targetBook.Worksheets(sheetName)', report)
         self.assertIn('"ContextFor", Mid$(tag, 2)', report)
         self.assertIn('"ContextFor", "") <> VERSION', updater)

@@ -1,6 +1,6 @@
 Attribute VB_Name = "ReportModule"
 Option Explicit
-Private Const VERSION As String = "1.2"
+Private Const VERSION As String = "1.1"
 Public Const TL_FILTER_LIST As String = ""
 
 Private Function GetTLFilterList() As String
@@ -953,7 +953,7 @@ Done:
 End Sub
 
 ' Called after Updater returns. Never process a different active workbook by accident.
-Public Sub ResumeUpdatedReport()
+Public Sub ResumeUpdatedReport(Optional ByVal unused As Variant)
     Dim section As String, targetPath As String, sheetName As String
     Dim wb As Workbook, targetBook As Workbook, targetSheet As Worksheet
     On Error GoTo Failed

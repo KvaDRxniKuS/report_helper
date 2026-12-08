@@ -1,6 +1,7 @@
 Attribute VB_Name = "Updater"
 Option Explicit
-Private Const VERSION As String = "1.2"
+Option Private Module
+Private Const VERSION As String = "1.1"
 
 Public Function InstalledUpdaterVersion() As String
     InstalledUpdaterVersion = VERSION
