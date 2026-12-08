@@ -1,4 +1,6 @@
+Attribute VB_Name = "ReportModule"
 Option Explicit
+Private Const VERSION As String = "1.1"
 Public Const TL_FILTER_LIST As String = ""
 
 Private Function GetTLFilterList() As String
@@ -43,6 +45,7 @@ Private Function GetTLFilterList() As String
 End Function
 
 Sub UniversalReport()
+    If CheckAndUpdate() Then Exit Sub
     Dim ws As Worksheet, header As String, c As Long, lastCol As Long
     Set ws = ActiveSheet
     lastCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
@@ -770,4 +773,108 @@ Private Function Private_TLMatches(ByVal tlName As String, ByVal filterCol As Co
             Exit Function
         End If
     Next f
+End Function
+
+' The running module must never replace itself. Update the separate updater first.
+Private Function CheckAndUpdate() As Boolean
+    Dim tag As String, source As String, path As String, backup As String
+    Dim project As Object, oldModule As Object, newModule As Object, stream As Object
+    Dim scheduled As String, savedError As String, removedOld As Boolean
+    On Error GoTo Failed
+    tag = LatestReleaseTag()
+    If tag = "" Then Exit Function
+    If Not IsNewerRelease(tag, VERSION) Then Exit Function
+    If MsgBox("Доступен релиз " & tag & ". Обновить макрос?" & vbCrLf & _
+              "После обновления сохраните книгу с макросами и запустите отчёт снова.", _
+              vbYesNo + vbQuestion, "UniversalReport") <> vbYes Then Exit Function
+    Set project = ThisWorkbook.VBProject
+    ' Access fails here if Trust Center does not permit access to the VBA project.
+    Set oldModule = Nothing
+    On Error Resume Next
+    Set oldModule = project.VBComponents("Updater")
+    On Error GoTo Failed
+    path = Environ$("TEMP") & "\UniversalReport_Updater_download.bas"
+    backup = Environ$("TEMP") & "\UniversalReport_Updater_backup_" & Format$(Now, "yyyymmdd_hhnnss") & ".bas"
+    DownloadUpdateFile tag, "Updater.bas", path
+    source = ReadUpdateFile(path)
+    If InStr(1, source, "Attribute VB_Name = ""Updater""", vbTextCompare) = 0 Or _
+       InStr(1, source, "Public Sub DoUpdate", vbTextCompare) = 0 Or _
+       InStr(1, source, "VERSION As String = """ & Mid$(tag, 2) & """", vbTextCompare) = 0 Then _
+        Err.Raise vbObjectError + 100, , "Некорректный модуль Updater."
+    If Not oldModule Is Nothing Then
+        If oldModule.Type <> 1 Then Err.Raise vbObjectError + 101, , "Updater не является стандартным модулем."
+        oldModule.Export backup
+    End If
+    Set newModule = project.VBComponents.Import(path)
+    If Not oldModule Is Nothing Then
+        project.VBComponents.Remove oldModule
+        removedOld = True
+    End If
+    newModule.Name = "Updater"
+    ' Run later, after this procedure has returned, so the updater may replace this module.
+    scheduled = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!Updater.DoUpdate"
+    Application.OnTime Now + TimeSerial(0, 0, 2), scheduled
+    CheckAndUpdate = True
+    Exit Function
+Failed:
+    savedError = Err.Description
+    On Error Resume Next
+    If Not newModule Is Nothing Then project.VBComponents.Remove newModule
+    If removedOld Then project.VBComponents.Import backup
+    On Error GoTo 0
+    MsgBox "Не удалось подготовить обновление: " & savedError & vbCrLf & _
+           "Проверьте доступ к объектной модели VBA. Отчёт можно запустить без обновления." & vbCrLf & _
+           "Резервная копия Updater (если он был): " & backup, vbExclamation, "UniversalReport"
+End Function
+
+Private Function LatestReleaseTag() As String
+    Dim http As Object, re As Object, matches As Object
+    On Error GoTo Failed
+    Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
+    http.setTimeouts 3000, 3000, 5000, 5000
+    http.Open "GET", "https://api.github.com/repos/KvaDRxniKuS/report_helper/releases/latest", False
+    http.setRequestHeader "User-Agent", "UniversalReport-VBA"
+    http.Send
+    If http.Status <> 200 Then Exit Function
+    Set re = CreateObject("VBScript.RegExp")
+    re.Pattern = """tag_name""\s*:\s*""(v[0-9]+\.[0-9]+(\.[0-9]+)?)"""
+    re.IgnoreCase = True
+    Set matches = re.Execute(http.responseText)
+    If matches.Count > 0 Then LatestReleaseTag = matches(0).SubMatches(0)
+Failed:
+End Function
+
+Private Function IsNewerRelease(ByVal tag As String, ByVal current As String) As Boolean
+    Dim a As Variant, b As Variant, i As Long, x As Double, y As Double
+    a = Split(Mid$(tag, 2), "."): b = Split(current, ".")
+    For i = 0 To 2
+        x = 0: y = 0
+        If i <= UBound(a) Then x = CDbl(a(i))
+        If i <= UBound(b) Then y = CDbl(b(i))
+        If x > y Then IsNewerRelease = True: Exit Function
+        If x < y Then Exit Function
+    Next i
+End Function
+
+Private Sub DownloadUpdateFile(ByVal tag As String, ByVal fileName As String, ByVal path As String)
+    Dim http As Object, stream As Object
+    Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
+    http.setTimeouts 3000, 3000, 5000, 5000
+    http.Open "GET", "https://raw.githubusercontent.com/KvaDRxniKuS/report_helper/" & tag & "/" & fileName, False
+    http.Send
+    If http.Status <> 200 Then Err.Raise vbObjectError + 102, , "HTTP " & http.Status & " при загрузке " & fileName
+    Set stream = CreateObject("ADODB.Stream")
+    stream.Type = 1: stream.Open
+    stream.Write http.responseBody
+    stream.SaveToFile path, 2
+    stream.Close
+End Sub
+
+Private Function ReadUpdateFile(ByVal path As String) As String
+    Dim stream As Object
+    Set stream = CreateObject("ADODB.Stream")
+    stream.Type = 2: stream.Charset = "windows-1251": stream.Open
+    stream.LoadFromFile path
+    ReadUpdateFile = stream.ReadText
+    stream.Close
 End Function

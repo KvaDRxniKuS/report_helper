@@ -1,0 +1,33 @@
+"""Static release contract checks; these do not execute VBA or replace Excel tests."""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class UpdateContract(unittest.TestCase):
+    def test_modules_are_cp1251_and_versions_match(self):
+        versions = []
+        for filename, module in (("UniversalReport.bas", "ReportModule"), ("Updater.bas", "Updater")):
+            raw = (ROOT / filename).read_bytes()
+            self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+            text = raw.decode("cp1251")
+            self.assertTrue(text.startswith(f'Attribute VB_Name = "{module}"'))
+            versions.append(re.search(r'Const VERSION As String = "([0-9]+(?:\.[0-9]+){1,2})"', text).group(1))
+            self.assertIn('releases/latest', text)
+            self.assertIn('raw.githubusercontent.com/KvaDRxniKuS/report_helper/', text)
+        self.assertEqual(*versions)
+
+    def test_entry_points_and_deferred_update(self):
+        report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
+        updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")
+        self.assertIn('If CheckAndUpdate() Then Exit Sub', report)
+        self.assertIn('Application.OnTime', report)
+        self.assertIn('Public Sub DoUpdate()', updater)
+        self.assertIn('oldModule.Export backup', report)
+        self.assertIn('oldModule.Export backup', updater)
+
+
+if __name__ == '__main__':
+    unittest.main()
