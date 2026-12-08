@@ -8,7 +8,7 @@ Public Function InstalledUpdaterVersion() As String
 End Function
 
 ' Called with Application.OnTime, after UniversalReport has returned.
-Public Sub DoUpdate()
+Public Sub DoUpdate(Optional ByVal unused As Variant)
     Dim tag As String, project As Object, component As Object, oldModule As Object
     Dim staged As Object, backup As String, path As String, oldName As String
     Dim source As String, count As Long, startLine As Long, savedError As String

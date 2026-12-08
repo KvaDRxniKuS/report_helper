@@ -45,7 +45,7 @@ class UpdateContract(unittest.TestCase):
         updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")
         self.assertIn('If CheckAndUpdate() Then Exit Sub', report)
         self.assertIn('Application.OnTime', report)
-        self.assertIn('Public Sub DoUpdate()', updater)
+        self.assertIn('Public Sub DoUpdate(Optional ByVal unused As Variant)', updater)
         self.assertIn('oldModule.Export backup', report)
         self.assertIn('oldModule.Export backup', updater)
 
