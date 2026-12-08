@@ -45,6 +45,9 @@ Private Function GetTLFilterList() As String
 End Function
 
 Sub UniversalReport()
+    If GetSetting("UniversalReport", UpdateSettingsSection(), "ResumePending", "") = "1" Then
+        If Not ResumeUpdatedReport() Then Exit Sub
+    End If
     ShowUpdateNotice
     If CheckAndUpdate() Then Exit Sub
     Dim ws As Worksheet, header As String, c As Long, lastCol As Long
@@ -953,11 +956,12 @@ Done:
 End Sub
 
 ' Called after Updater returns. Never process a different active workbook by accident.
-Public Sub ResumeUpdatedReport(Optional ByVal unused As Variant)
+Private Function ResumeUpdatedReport() As Boolean
     Dim section As String, targetPath As String, sheetName As String
     Dim wb As Workbook, targetBook As Workbook, targetSheet As Worksheet
     On Error GoTo Failed
     section = UpdateSettingsSection()
+    SaveSetting "UniversalReport", section, "ResumePending", ""
     targetPath = GetSetting("UniversalReport", section, "ReportWorkbook", "")
     sheetName = GetSetting("UniversalReport", section, "ReportSheet", "")
     SaveSetting "UniversalReport", section, "ReportWorkbook", ""
@@ -974,8 +978,8 @@ Public Sub ResumeUpdatedReport(Optional ByVal unused As Variant)
     Set targetSheet = targetBook.Worksheets(sheetName)
     targetBook.Activate
     targetSheet.Activate
-    UniversalReport
-    Exit Sub
+    ResumeUpdatedReport = True
+    Exit Function
 Failed:
     MsgBox "Не удалось автоматически продолжить отчёт: исходная книга или лист недоступны. Откройте нужную таблицу и запустите UniversalReport вручную.", vbExclamation, "UniversalReport"
-End Sub
+End Function

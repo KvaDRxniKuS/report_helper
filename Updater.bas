@@ -57,10 +57,14 @@ Public Sub DoUpdate(Optional ByVal unused As Variant)
     End If
     ' The new report module must only run after this updater has returned.
     On Error GoTo ScheduleFailed
-    scheduled = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & oldName & ".ResumeUpdatedReport"
+    SaveSetting "UniversalReport", section, "ResumePending", "1"
+    scheduled = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!" & oldName & ".UniversalReport"
     Application.OnTime Now + TimeSerial(0, 0, 2), scheduled
     Exit Sub
 ScheduleFailed:
+    On Error Resume Next
+    SaveSetting "UniversalReport", section, "ResumePending", ""
+    On Error GoTo 0
     MsgBox "Обновление установлено, но автоматический запуск не удалось назначить: " & Err.Description & vbCrLf & _
            "Сохраните книгу с макросами и запустите отчёт вручную.", vbExclamation, "UniversalReport"
     Exit Sub
