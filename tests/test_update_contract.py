@@ -19,6 +19,16 @@ class UpdateContract(unittest.TestCase):
             self.assertIn('raw.githubusercontent.com/KvaDRxniKuS/report_helper/', text)
         self.assertEqual(*versions)
 
+    def test_notification_contract(self):
+        report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
+        updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")
+        self.assertIn('ShowUpdateNotice', report)
+        self.assertIn('InstalledUpdaterVersion', report)
+        self.assertIn('Public Function InstalledUpdaterVersion()', updater)
+        self.assertIn('"Pending", VERSION', updater)
+        self.assertIn('"Pending", ""', report)
+        self.assertIn('StrComp(updaterVersion, target', report)
+
     def test_entry_points_and_deferred_update(self):
         report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
         updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")

@@ -45,6 +45,7 @@ Private Function GetTLFilterList() As String
 End Function
 
 Sub UniversalReport()
+    ShowUpdateNotice
     If CheckAndUpdate() Then Exit Sub
     Dim ws As Worksheet, header As String, c As Long, lastCol As Long
     Set ws = ActiveSheet
@@ -780,6 +781,7 @@ Private Function CheckAndUpdate() As Boolean
     Dim tag As String, source As String, path As String, backup As String
     Dim project As Object, oldModule As Object, newModule As Object, stream As Object
     Dim scheduled As String, savedError As String, removedOld As Boolean
+    Dim previousUpdater As String, section As String
     On Error GoTo Failed
     tag = LatestReleaseTag()
     If tag = "" Then Exit Function
@@ -793,6 +795,12 @@ Private Function CheckAndUpdate() As Boolean
     On Error Resume Next
     Set oldModule = project.VBComponents("Updater")
     On Error GoTo Failed
+    previousUpdater = "не установлен"
+    If Not oldModule Is Nothing Then previousUpdater = UpdateModuleVersion(oldModule)
+    section = UpdateSettingsSection()
+    SaveSetting "UniversalReport", section, "Pending", ""
+    SaveSetting "UniversalReport", section, "PreviousReport", VERSION
+    SaveSetting "UniversalReport", section, "PreviousUpdater", previousUpdater
     path = Environ$("TEMP") & "\UniversalReport_Updater_download.bas"
     backup = Environ$("TEMP") & "\UniversalReport_Updater_backup_" & Format$(Now, "yyyymmdd_hhnnss") & ".bas"
     DownloadUpdateFile tag, "Updater.bas", path
@@ -878,3 +886,59 @@ Private Function ReadUpdateFile(ByVal path As String) As String
     ReadUpdateFile = stream.ReadText
     stream.Close
 End Function
+
+' Stored per Windows user and workbook path; displayed only when both installed versions match.
+Private Function UpdateSettingsSection() As String
+    Dim i As Long, h As Double, name As String
+    name = LCase$(ThisWorkbook.FullName)
+    For i = 1 To Len(name)
+        h = h * 31 + AscW(Mid$(name, i, 1)) + 65536: h = h - Int(h / 2147483629#) * 2147483629#
+    Next i
+    UpdateSettingsSection = "Update_" & Format$(h, "0")
+End Function
+
+Private Function UpdateModuleVersion(ByVal component As Object) As String
+    Dim code As Object, re As Object, matches As Object, text As String
+    UpdateModuleVersion = "неизвестна"
+    On Error GoTo Done
+    Set code = component.CodeModule
+    If code.CountOfLines = 0 Then Exit Function
+    text = code.Lines(1, code.CountOfLines)
+    Set re = CreateObject("VBScript.RegExp")
+    re.Pattern = "Const\s+VERSION\s+As\s+String\s*=\s*""([0-9]+(\.[0-9]+){1,2})"""
+    re.IgnoreCase = True
+    Set matches = re.Execute(text)
+    If matches.Count > 0 Then UpdateModuleVersion = matches(0).SubMatches(0)
+Done:
+End Function
+
+Private Sub ShowUpdateNotice()
+    Dim section As String, target As String, previousReport As String, previousUpdater As String
+    Dim updaterVersion As String, updaterStatus As String, reportStatus As String
+    Dim qualified As String
+    On Error GoTo Done
+    section = UpdateSettingsSection()
+    target = GetSetting("UniversalReport", section, "Pending", "")
+    If target = "" Or StrComp(target, VERSION, vbTextCompare) <> 0 Then Exit Sub
+    qualified = "'" & Replace(ThisWorkbook.Name, "'", "''") & "'!Updater.InstalledUpdaterVersion"
+    updaterVersion = CStr(Application.Run(qualified))
+    If StrComp(updaterVersion, target, vbTextCompare) <> 0 Then Exit Sub
+    previousReport = GetSetting("UniversalReport", section, "PreviousReport", "неизвестна")
+    previousUpdater = GetSetting("UniversalReport", section, "PreviousUpdater", "неизвестна")
+    If previousReport = VERSION Then reportStatus = "верси€ не изменилась" Else reportStatus = "обновлЄн"
+    If previousUpdater = "неизвестна" Then
+        updaterStatus = "модуль заменЄн, прежн€€ верси€ неизвестна"
+    ElseIf previousUpdater = "не установлен" Then
+        updaterStatus = "установлен"
+    ElseIf previousUpdater = updaterVersion Then
+        updaterStatus = "верси€ не изменилась (модуль заменЄн)"
+    Else
+        updaterStatus = "обновлЄн"
+    End If
+    MsgBox "”спешно обновлено!" & vbCrLf & _
+           "ћакрос: " & previousReport & " -> " & VERSION & " Ч " & reportStatus & vbCrLf & _
+           "Updater: " & previousUpdater & " -> " & updaterVersion & " Ч " & updaterStatus, _
+           vbInformation, "UniversalReport"
+    SaveSetting "UniversalReport", section, "Pending", ""
+Done:
+End Sub

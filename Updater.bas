@@ -2,6 +2,10 @@ Attribute VB_Name = "Updater"
 Option Explicit
 Private Const VERSION As String = "1.1"
 
+Public Function InstalledUpdaterVersion() As String
+    InstalledUpdaterVersion = VERSION
+End Function
+
 ' Called with Application.OnTime, after UniversalReport has returned.
 Public Sub DoUpdate()
     Dim tag As String, project As Object, component As Object, oldModule As Object
@@ -40,6 +44,7 @@ Public Sub DoUpdate()
     project.VBComponents.Remove oldModule
     Set oldModule = Nothing
     staged.Name = oldName
+    SaveSetting "UniversalReport", UpdateSettingsSection(), "Pending", VERSION
     MsgBox "Обновление до " & tag & " установлено. Сохраните книгу с макросами, перезапустите Excel и снова запустите отчёт." & vbCrLf & _
            "Резервная копия прежнего модуля: " & backup, vbInformation, "UniversalReport"
     Exit Sub
@@ -91,4 +96,13 @@ Private Function ReadFile1251(ByVal path As String) As String
     stream.LoadFromFile path
     ReadFile1251 = stream.ReadText
     stream.Close
+End Function
+
+Private Function UpdateSettingsSection() As String
+    Dim i As Long, h As Double, name As String
+    name = LCase$(ThisWorkbook.FullName)
+    For i = 1 To Len(name)
+        h = h * 31 + AscW(Mid$(name, i, 1)) + 65536: h = h - Int(h / 2147483629#) * 2147483629#
+    Next i
+    UpdateSettingsSection = "Update_" & Format$(h, "0")
 End Function
