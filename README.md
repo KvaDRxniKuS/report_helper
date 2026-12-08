@@ -1,7 +1,5 @@
 # UniversalReport — макрос для Excel (АМД / Часы / УК)
 
-![Version](https://img.shields.io/badge/version-v1.1-green) ![License](https://img.shields.io/badge/license-MIT-blue) ![Excel](https://img.shields.io/badge/Excel-2016%2B-brightgreen)
-
 Один макрос для трех типов отчетов. Нажал `Alt+F8` → `UniversalReport` → готово.
 
 > **v1.1 — стабильный релиз (08.12.2026)**
