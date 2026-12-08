@@ -41,6 +41,13 @@ class UpdateContract(unittest.TestCase):
         self.assertIn('"ResumePending", "1"', updater)
         self.assertIn('Application.OnTime', updater)
 
+    def test_hours_header_compatibility_contract(self):
+        report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
+        self.assertIn('InStr(h, "суммарное") > 0 And InStr(h, "системе") > 0 Then colTotal = c', report)
+        self.assertIn('h = "суммарное время работы" And colTotal = 0 Then colTotal = c', report)
+        self.assertIn('InStr(h, "перерыв") > 0 Then colBreak = c', report)
+        self.assertIn('"=RC3-RC2"', report)
+
     def test_entry_points_and_deferred_update(self):
         report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
         updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")

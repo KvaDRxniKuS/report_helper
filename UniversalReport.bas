@@ -412,7 +412,9 @@ Private Sub Private_ObrabotkaTablitsyTL_Multi()
         h = LCase(Trim(CStr(wsSource.Cells(1, c).Value)))
         If h = "фио" Then colFIO = c
         If InStr(h, "перерыв") > 0 Then colBreak = c
+        ' —тарый и новый форматы: системный заголовок имеет приоритет.
         If InStr(h, "суммарное") > 0 And InStr(h, "системе") > 0 Then colTotal = c
+        If h = "суммарное врем€ работы" And colTotal = 0 Then colTotal = c
         If h = "тл" Then colTL = c
     Next c
     If colFIO = 0 Or colBreak = 0 Or colTotal = 0 Or colTL = 0 Then GoTo Fin2
