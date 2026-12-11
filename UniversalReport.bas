@@ -473,6 +473,7 @@ Private Sub Private_ObrabotkaTablitsyTL_Multi()
             End If
         Next r
         dataLastRow = destRow - 1
+        Private_SortResultsDescending wsNew, dataLastRow, 5
         If dataLastRow >= 2 Then
             wsNew.Cells(dataLastRow + 2, 1).Value = "Итого часов:"
             wsNew.Cells(dataLastRow + 2, 1).Font.Bold = True
@@ -506,6 +507,7 @@ Private Sub Private_ObrabotkaTablitsyTL_Multi()
 Fin2:
     Application.ScreenUpdating = oldScreenUpdating
     Application.DisplayAlerts = True
+    If Err.Number <> 0 Then MsgBox "Ошибка отчёта Часы: " & Err.Description, vbExclamation
 End Sub
 
 Private Sub Private_ObrabotkaUnikalnyh()
@@ -633,6 +635,7 @@ Private Sub Private_ObrabotkaUnikalnyh()
             End If
         Next r
         dataLastRow = destRow - 1
+        Private_SortResultsDescending wsNew, dataLastRow, newCol
         If dataLastRow >= 2 Then
             wsNew.Cells(dataLastRow + 2, 1).Value = "Итого:"
             wsNew.Cells(dataLastRow + 2, 1).Font.Bold = True
@@ -674,6 +677,17 @@ Private Sub Private_ObrabotkaUnikalnyh()
 Fin3:
     Application.ScreenUpdating = oldScreenUpdating
     Application.DisplayAlerts = True
+    If Err.Number <> 0 Then MsgBox "Ошибка отчёта УК: " & Err.Description, vbExclamation
+End Sub
+
+Private Sub Private_SortResultsDescending(ByVal ws As Worksheet, ByVal lastDataRow As Long, ByVal resultCol As Long)
+    Dim dataRange As Range
+    If lastDataRow < 3 Then Exit Sub
+    Set dataRange = ws.Range(ws.Cells(2, 1), ws.Cells(lastDataRow, resultCol))
+    ' Пересчитываем формулы перед сортировкой, в том числе при ручном режиме вычислений.
+    dataRange.Calculate
+    dataRange.Sort Key1:=ws.Cells(2, resultCol), Order1:=xlDescending, Header:=xlNo, _
+                   Orientation:=xlTopToBottom, MatchCase:=False
 End Sub
 
 Private Sub Private_SafeCopyPicture(ByVal wsSource As Worksheet, ByVal lastRow As Long, ByVal lastCol As Long, Optional ByVal startRow As Long = 1)

@@ -48,6 +48,14 @@ class UpdateContract(unittest.TestCase):
         self.assertIn('InStr(h, "перерыв") > 0 Then colBreak = c', report)
         self.assertIn('"=RC3-RC2"', report)
 
+    def test_hours_and_uk_sort_contract(self):
+        report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
+        self.assertEqual(report.count("Private_SortResultsDescending wsNew, dataLastRow, 5"), 1)
+        self.assertEqual(report.count("Private_SortResultsDescending wsNew, dataLastRow, newCol"), 1)
+        self.assertIn("If lastDataRow < 3 Then Exit Sub", report)
+        self.assertIn("dataRange.Calculate", report)
+        self.assertIn("Order1:=xlDescending, Header:=xlNo", report)
+
     def test_entry_points_and_deferred_update(self):
         report = (ROOT / "UniversalReport.bas").read_bytes().decode("cp1251")
         updater = (ROOT / "Updater.bas").read_bytes().decode("cp1251")
